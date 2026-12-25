@@ -22,7 +22,15 @@ Working through the videos in order, coding along in my own notebooks:
 
 ### Wine quality project
 
-After learning the MLP architecture from makemore part 2, I applied it to a real dataset: predicting wine quality from chemical properties. Trained on AWS SageMaker using a from-scratch PyTorch model (no sklearn, no frameworks). The model predicts quality within ±1 point 89% of the time.
+After learning the MLP architecture from makemore part 2, I applied it to a real dataset: predicting wine quality from chemical properties. Trained on AWS SageMaker using a from-scratch PyTorch model (no sklearn, no frameworks). Results on the 320 test rows, from `python train.py`:
+
+| | Mean squared error | Within ±1 point |
+|---|---|---|
+| Model | **0.41** | 89.1% |
+| Always guess the average | 0.62 | 87.2% |
+| Always guess 6 | 0.83 | **94.1%** |
+
+The model wins on squared error. It loses on "within ±1 point", because most of these wines score 5, 6 or 7, so always guessing 6 is almost always close. An earlier version of this page gave the 89% alone, which made the model look better than it is.
 
 ## Setup
 

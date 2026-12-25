@@ -11,13 +11,14 @@ print(f"Shape: {data.shape}")
 X = torch.tensor(data.drop(columns=["quality"]).values, dtype=torch.float32)
 y = torch.tensor(data["quality"].values, dtype=torch.float32)
 
-# Normalize inputs
-X = (X - X.mean(dim=0)) / X.std(dim=0)
-
 # Train/test split
 n = int(0.8 * len(X))
 Xtr, Xte = X[:n], X[n:]
 ytr, yte = y[:n], y[n:]
+
+# Scale with the training rows only, so nothing from the test rows leaks in
+mean, std = Xtr.mean(dim=0), Xtr.std(dim=0)
+Xtr, Xte = (Xtr - mean) / std, (Xte - mean) / std
 print(f"Train: {Xtr.shape}, Test: {Xte.shape}")
 
 # MLP: 11 -> 64 -> 32 -> 1
@@ -55,8 +56,16 @@ with torch.no_grad():
     h1 = torch.tanh(Xte @ W1 + b1)
     h2 = torch.tanh(h1 @ W2 + b2)
     pred = (h2 @ W3 + b3).squeeze()
-    test_loss = F.mse_loss(pred, yte)
-    within_1 = ((pred - yte).abs() <= 1.0).float().mean()
 
-print(f"\nTest MSE: {test_loss.item():.4f}")
-print(f"Within ±1 of actual: {within_1.item()*100:.1f}%")
+# Baselines on the same test rows: a model has to beat these to be worth anything
+def score(p):
+    return F.mse_loss(p, yte).item(), ((p - yte).abs() <= 1.0).float().mean().item() * 100
+
+print(f"{'':22}{'MSE':>8}{'within 1':>10}")
+for name, p in [
+    ("model", pred),
+    ("always the average", torch.full_like(yte, ytr.mean())),
+    ("always 6", torch.full_like(yte, 6.0)),
+]:
+    mse, near = score(p)
+    print(f"{name:22}{mse:8.4f}{near:9.1f}%")
